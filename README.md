@@ -1,4 +1,10 @@
-# Vedananya Typing Master — Windows release candidate source
+# Vedananya Typing Master V2.2 — Windows release candidate source
+
+## V2.2 visual update
+- 30 FPS ambient particle animation on the home hero and arcade scenes.
+- Faster, smoother rocket and falling-word animation scheduling (33 ms target interval).
+- Existing full academy logo remains in the branded header.
+- Animation callbacks stop when their canvas is destroyed.
 
 ## Implemented in this build
 - Offline desktop app; student profiles and SQLite database in `%LOCALAPPDATA%`.
@@ -39,4 +45,4 @@ The first packaged target is Windows 10/11 64-bit. Windows 7/8 require a separat
 - The current LAN exam API uses a short exam PIN and does not yet provide encrypted transport or signed device identities; use only on a trusted private network.
 - WPM is an approximate five-character word metric, not a government exam certification standard.
 - Hindi/Bengali typing depends on the correct Windows keyboard/IME being installed and selected.
-- This is a feature-complete functional MVP for local testing, not a fully audited production release. Validate LAN behaviour and scoring with your own PCs before live examinations.
+- This is a release-candidate build for local testing, not a fully audited production release. V2.2 adds visual animation improvements; it does not claim that every game has been redesigned into a commercial arcade title. Validate GUI rendering, LAN behaviour, scoring, exports and installer operation on actual Windows PCs before live examinations.

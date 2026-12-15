@@ -7,11 +7,12 @@ from reportlab.lib.enums import TA_CENTER
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Alignment
 from tkinter import ttk, messagebox, filedialog, simpledialog
+from PIL import Image, ImageChops, ImageTk
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs, quote
 
-APP = "Vedananya Typing Master"
+APP = "Vedananya Typing Master V2.2"
 NAVY, BLUE, ORANGE = "#12477C", "#1769AA", "#F28C00"
 PALE, INK, GREEN, RED = "#F3F7FC", "#17324D", "#21966B", "#D94B4B"
 LANGUAGES = {
@@ -105,20 +106,56 @@ class App:
     except:pass
     self.shell(); self.home()
  def shell(self):
-    h=tk.Frame(self.root,bg=NAVY,height=88); h.pack(fill="x"); h.pack_propagate(False)
+    # Branded header: use the full academy logo, not the square app icon.
+    h=tk.Frame(self.root,bg=NAVY,height=104); h.pack(fill="x"); h.pack_propagate(False)
     try:
-      im=tk.PhotoImage(file=resource("assets/vedananya_app_icon.png")); im=im.subsample(4,4)
-      self.logo=im; tk.Label(h,image=im,bg=NAVY).pack(side="left",padx=15,pady=6)
-    except: tk.Label(h,text="◆",font=("Arial",30),fg=ORANGE,bg=NAVY).pack(side="left",padx=20)
-    box=tk.Frame(h,bg=NAVY);box.pack(side="left",pady=12)
-    tk.Label(box,text="VEDANANYA",font=("Arial",22,"bold"),fg="white",bg=NAVY).pack(anchor="w")
-    tk.Label(box,text="INFOTECH ACADEMY  |  TYPING MASTER",font=("Arial",10,"bold"),fg="#DCEBFA",bg=NAVY).pack(anchor="w")
-    self.profile=tk.Label(h,text="Student: Guest",bg=BLUE,fg="white",font=("Arial",10,"bold"),padx=12,pady=8);self.profile.pack(side="right",padx=20)
-    nav=tk.Frame(self.root,bg="white");nav.pack(fill="x")
-    for t,fn in [("Home",self.home),("Typing Test",self.test_page),("Practice",self.practice_page),("Kids Games",self.games_page),("My Results",self.results_page),("Teacher Portal",self.teacher_login),("Join Classroom",self.join_lan_page)]:
-      tk.Button(nav,text=t,command=fn,bg="white",fg=NAVY,relief="flat",font=("Arial",10,"bold"),padx=11,pady=12).pack(side="left")
-    self.body=tk.Frame(self.root,bg=PALE,padx=24,pady=20);self.body.pack(fill="both",expand=True)
-    tk.Label(self.root,text="OFFLINE FIRST  •  Local student records  •  Classroom LAN mode available",bg=NAVY,fg="white",pady=7).pack(fill="x")
+      logo=Image.open(resource("assets/vedananya_logo.jpg")).convert("RGB")
+      bg=Image.new("RGB",logo.size,(255,255,255))
+      diff=ImageChops.difference(logo,bg).convert("L").point(lambda x: 255 if x>24 else 0)
+      bbox=diff.getbbox()
+      if bbox: logo=logo.crop(bbox)
+      logo.thumbnail((265,88),Image.Resampling.LANCZOS)
+      tile=Image.new("RGB",(285,94),(255,255,255))
+      tile.paste(logo,((285-logo.width)//2,(94-logo.height)//2))
+      self.brand_logo=ImageTk.PhotoImage(tile)
+      tk.Label(h,image=self.brand_logo,bg="white",bd=0).pack(side="left",padx=12,pady=5)
+    except Exception:
+      tk.Label(h,text="VEDANANYA",font=("Arial",22,"bold"),fg="white",bg=NAVY).pack(side="left",padx=18)
+    box=tk.Frame(h,bg=NAVY);box.pack(side="left",pady=18)
+    tk.Label(box,text="TYPING MASTER",font=("Arial",23,"bold"),fg="white",bg=NAVY).pack(anchor="w")
+    tk.Label(box,text="LEARN  •  PRACTISE  •  PLAY  •  IMPROVE",font=("Arial",10,"bold"),fg="#F9B44C",bg=NAVY).pack(anchor="w")
+    self.profile=tk.Label(h,text="Student: Guest",bg=BLUE,fg="white",font=("Arial",10,"bold"),padx=12,pady=8);self.profile.pack(side="right",padx=18)
+    nav=tk.Frame(self.root,bg="white",highlightbackground="#D8E4F0",highlightthickness=1);nav.pack(fill="x")
+    for t,fn in [("⌂ Home",self.home),("⌨ Typing Test",self.test_page),("✦ Practice",self.practice_page),("★ Kids Arcade",self.games_page),("▤ My Results",self.results_page),("♙ Teacher Portal",self.teacher_login),("◎ Join Classroom",self.join_lan_page)]:
+      b=tk.Button(nav,text=t,command=fn,bg="white",activebackground="#EAF3FC",activeforeground=BLUE,fg=NAVY,relief="flat",font=("Arial",9,"bold"),padx=10,pady=12,cursor="hand2")
+      b.pack(side="left",fill="x",expand=True)
+      b.bind("<Enter>",lambda e,w=b:w.config(bg="#EAF3FC"));b.bind("<Leave>",lambda e,w=b:w.config(bg="white"))
+    self.body=tk.Frame(self.root,bg=PALE,padx=24,pady=18);self.body.pack(fill="both",expand=True)
+    tk.Label(self.root,text="OFFLINE FIRST   •   STUDENT PROFILES   •   CLASSROOM LAN   •   PERFORMANCE TRACKING",bg=NAVY,fg="#DCEBFA",pady=7,font=("Arial",9,"bold")).pack(fill="x")
+ def animate_ambient(self, canvas, count=24, palette=("#F28C00", "#8CC8F2", "#FFFFFF")):
+    """Lightweight 30 FPS ambient particles; independent of typing/game timers."""
+    particles=[]
+    def seed(_event=None):
+      if not canvas.winfo_exists(): return
+      w=max(320,canvas.winfo_width()); h=max(120,canvas.winfo_height())
+      if not particles:
+        for _ in range(count):
+          x=random.randint(4,w-4); y=random.randint(4,h-4); r=random.choice((1,2,3))
+          item=canvas.create_oval(x-r,y-r,x+r,y+r,fill=random.choice(palette),outline="",tags=("ambient",))
+          particles.append([item,x,y,r,random.choice((-1,1)),random.uniform(.25,1.0)])
+        canvas.tag_lower("ambient")
+      for q in particles:
+        item,x,y,r,d,v=q
+        y += d*v
+        if y < 3 or y > h-3: d *= -1
+        x += random.choice((-0.25,0,0.25))
+        if x < 3: x=w-3
+        if x > w-3: x=3
+        q[1:5]=[x,y,r,d]
+        canvas.coords(item,x-r,y-r,x+r,y+r)
+      self.root.after(33,seed)
+    canvas.bind("<Configure>", lambda e: None, add="+")
+    seed()
  def clear(self):
     for w in self.body.winfo_children():w.destroy()
  def heading(self,t,s=""):
@@ -136,23 +173,58 @@ class App:
       self.con.execute("UPDATE students SET name=? WHERE code=?",(name,code))
     messagebox.showinfo("Profile","Profile selected. Your results will be saved.")
  def home(self):
-    self.clear();self.heading("Welcome to Typing Master","Practise, play and measure your progress — no internet connection needed.")
-    row=tk.Frame(self.body,bg=PALE);row.pack(fill="x",pady=14)
-    items=[("⌨  Typing Test","Timed tests with live speed, accuracy and error analysis.",self.test_page,BLUE),
-           ("✦  Practice Lab","Choose English, Bengali or Hindi passages.",self.practice_page,GREEN),
-           ("★  Kids Arcade","Word Rocket, Falling Words and Alphabet Sprint.",self.games_page,ORANGE)]
-    for i,(t,d,fn,col) in enumerate(items):
-      f=tk.Frame(row,bg="white",highlightbackground="#DCE6F0",highlightthickness=1,padx=18,pady=18);f.grid(row=0,column=i,sticky="nsew",padx=(0,10))
-      tk.Label(f,text=t,font=("Arial",15,"bold"),fg=col,bg="white").pack(anchor="w")
-      tk.Label(f,text=d,wraplength=260,justify="left",fg="#596E82",bg="white").pack(anchor="w",pady=10)
-      tk.Button(f,text="Open →",command=fn,bg=col,fg="white",relief="flat",padx=14,pady=8).pack(anchor="w")
-      row.grid_columnconfigure(i,weight=1)
-    p=tk.LabelFrame(self.body,text="Student profile (optional for guest practice)",bg=PALE,fg=NAVY,padx=12,pady=12);p.pack(fill="x",pady=16)
-    code=tk.Entry(p,width=18);name=tk.Entry(p,width=25)
-    tk.Label(p,text="Student ID",bg=PALE).grid(row=0,column=0);code.grid(row=0,column=1,padx=6)
-    tk.Label(p,text="Name",bg=PALE).grid(row=0,column=2);name.grid(row=0,column=3,padx=6)
-    tk.Button(p,text="Use profile",command=lambda:self.set_profile(code.get().strip(),name.get().strip()),bg=NAVY,fg="white",relief="flat").grid(row=0,column=4,padx=8)
-    tk.Label(self.body,text="Teacher first-run password: veda1234 — change it immediately in Teacher Portal → Settings.",fg=RED,bg=PALE).pack(anchor="w")
+    self.clear()
+    hero=tk.Canvas(self.body,height=235,bg=NAVY,highlightthickness=0)
+    hero.pack(fill="x",pady=(0,14))
+    hero.create_oval(770,-110,1080,200,fill="#1769AA",outline="")
+    hero.create_oval(875,115,1030,270,fill="#1C5A91",outline="")
+    hero.create_text(34,45,anchor="w",text="YOUR TYPING JOURNEY STARTS HERE",fill="#FFC36A",font=("Arial",11,"bold"))
+    hero.create_text(34,91,anchor="w",text="Type faster. Play smarter.",fill="white",font=("Arial",27,"bold"))
+    hero.create_text(36,132,anchor="w",text="Build speed, accuracy and confidence — one challenge at a time.",fill="#DCEBFA",font=("Arial",11))
+    hero.create_text(900,88,text="⌨",fill="white",font=("Arial",74,"bold"))
+    hero.create_text(900,157,text="LEVEL UP YOUR SKILLS",fill="#FFD28A",font=("Arial",10,"bold"))
+    self.animate_ambient(hero, 28)
+    particles=[]
+    for i in range(18):
+      x=random.randint(520,1080);y=random.randint(8,220);r=random.randint(2,5)
+      item=hero.create_oval(x-r,y-r,x+r,y+r,fill=random.choice(["#F28C00","#8CC8F2","#FFFFFF"]),outline="")
+      particles.append((item,x,y,r,random.choice([-1,1]),random.uniform(.35,1.0)))
+    # Keep animation state independent of widget redraws.
+    particle_state=[[it,x,y,r,d,v] for it,x,y,r,d,v in particles]
+    def drift():
+      if not hero.winfo_exists():return
+      for q in particle_state:
+        it,x,y,r,d,v=q;y+=d*v*2
+        if y<5 or y>228:d=-d;y+=d*v*2
+        q[2]=y;q[4]=d;hero.coords(it,x-r,y-r,x+r,y+r)
+      self.root.after(33,drift)
+    drift()
+    actions=tk.Frame(self.body,bg=PALE);actions.pack(fill="x",pady=(0,12))
+    cards=[("⌨","Typing Test","Timed challenge with live WPM, accuracy and detailed self-evaluation.",self.test_page,BLUE,"START TEST"),
+           ("✦","Practice Studio","Choose a language and practise at your own pace.",self.practice_page,GREEN,"PRACTISE NOW"),
+           ("🚀","Kids Arcade","Animated word challenges, falling targets and keyboard missions.",self.games_page,ORANGE,"PLAY GAMES")]
+    for i,(ico,title,desc,fn,col,cta) in enumerate(cards):
+      card=tk.Frame(actions,bg="white",highlightbackground="#D7E3EF",highlightthickness=1,padx=16,pady=13)
+      card.grid(row=0,column=i,sticky="nsew",padx=(0 if i==0 else 9,0));actions.grid_columnconfigure(i,weight=1)
+      tk.Label(card,text=ico,font=("Arial",25,"bold"),bg="white",fg=col).pack(anchor="w")
+      tk.Label(card,text=title,font=("Arial",15,"bold"),bg="white",fg=NAVY).pack(anchor="w",pady=(4,2))
+      tk.Label(card,text=desc,font=("Arial",9),bg="white",fg="#5B7186",wraplength=245,justify="left",height=3).pack(anchor="w")
+      b=tk.Button(card,text=cta+"  →",command=fn,bg=col,activebackground=NAVY,fg="white",activeforeground="white",relief="flat",font=("Arial",9,"bold"),padx=12,pady=8,cursor="hand2");b.pack(anchor="w",pady=(8,0))
+      for w in (card,):
+        w.bind("<Enter>",lambda e,f=card:f.config(highlightbackground=col,highlightthickness=2))
+        w.bind("<Leave>",lambda e,f=card:f.config(highlightbackground="#D7E3EF",highlightthickness=1))
+    lower=tk.Frame(self.body,bg=PALE);lower.pack(fill="x",pady=3)
+    p=tk.LabelFrame(lower,text="  STUDENT PROFILE  ",bg="white",fg=NAVY,font=("Arial",10,"bold"),padx=12,pady=10,highlightbackground="#D7E3EF",highlightthickness=1);p.pack(side="left",fill="both",expand=True,padx=(0,10))
+    code=tk.Entry(p,width=18,font=("Arial",10),relief="solid",bd=1);name=tk.Entry(p,width=24,font=("Arial",10),relief="solid",bd=1)
+    tk.Label(p,text="Student ID",bg="white",fg="#5B7186").grid(row=0,column=0,sticky="w");code.grid(row=1,column=0,padx=(0,12),pady=4)
+    tk.Label(p,text="Student Name",bg="white",fg="#5B7186").grid(row=0,column=1,sticky="w");name.grid(row=1,column=1,padx=(0,12),pady=4)
+    tk.Button(p,text="SAVE PROFILE",command=lambda:self.set_profile(code.get().strip(),name.get().strip()),bg=NAVY,fg="white",relief="flat",font=("Arial",9,"bold"),padx=12,pady=7).grid(row=1,column=2)
+    stats=tk.Frame(lower,bg="#FFF3E1",padx=16,pady=12);stats.pack(side="right",fill="y")
+    count=self.con.execute("SELECT COUNT(*) FROM results").fetchone()[0]
+    best=self.con.execute("SELECT COALESCE(MAX(wpm),0) FROM results WHERE code=?",(self.code,)).fetchone()[0]
+    tk.Label(stats,text="YOUR PRACTICE SNAPSHOT",bg="#FFF3E1",fg="#A85C00",font=("Arial",9,"bold")).pack(anchor="w")
+    tk.Label(stats,text="%s sessions   •   %.1f best WPM"%(count,best),bg="#FFF3E1",fg=NAVY,font=("Arial",12,"bold")).pack(anchor="w",pady=(5,0))
+    tk.Label(self.body,text="Teacher first-run password: veda1234 — change it immediately in Teacher Portal → Settings.",fg=RED,bg=PALE,font=("Arial",8)).pack(anchor="w",pady=(8,0))
  def passages(self,lang):
     return self.con.execute("SELECT id,level,title,body FROM passages WHERE language=? ORDER BY id",(lang,)).fetchall()
  def test_page(self, forced=None, lan_exam=None):
@@ -249,68 +321,125 @@ class App:
       self.save_result(self.code,self.name,"Practice",l.get(),0,0,a,c,e,len(typed))
     tk.Button(self.body,text="Evaluate my typing",command=evaluate,bg=GREEN,fg="white",relief="flat",padx=18,pady=9).pack(anchor="w")
  def games_page(self):
-    self.clear();self.heading("Kids Typing Arcade","Play, practise and collect stars. Friendly games for young learners.")
-    tabs=ttk.Notebook(self.body);tabs.pack(fill="both",expand=True)
-    a=tk.Frame(tabs,bg=PALE,padx=20,pady=18);b=tk.Frame(tabs,bg=PALE,padx=20,pady=18);c=tk.Frame(tabs,bg=PALE,padx=20,pady=18)
-    tabs.add(a,text="🚀 Word Rocket");tabs.add(b,text="☄ Falling Words");tabs.add(c,text="🔤 Alphabet Sprint")
+    self.clear();self.heading("KIDS TYPING ARCADE","Three colourful mini-games. Beat your personal best and build keyboard confidence!")
+    style=ttk.Style();style.configure("Arcade.TNotebook",background=PALE,tabmargins=[4,4,4,0]);style.configure("Arcade.TNotebook.Tab",padding=[18,10],font=("Arial",10,"bold"))
+    tabs=ttk.Notebook(self.body,style="Arcade.TNotebook");tabs.pack(fill="both",expand=True)
+    a=tk.Frame(tabs,bg="#F0F7FF",padx=18,pady=14);b=tk.Frame(tabs,bg="#FFF5E8",padx=18,pady=14);c=tk.Frame(tabs,bg="#F0FAF4",padx=18,pady=14)
+    tabs.add(a,text="🚀  WORD ROCKET");tabs.add(b,text="☄  FALLING WORDS");tabs.add(c,text="🔤  ALPHABET SPRINT")
     self.word_game(a);self.falling_game(b);self.alphabet_game(c)
  def word_game(self,parent):
-    tk.Label(parent,text="WORD ROCKET 🚀",font=("Arial",20,"bold"),fg=ORANGE,bg=PALE).pack(pady=8)
-    target=tk.Label(parent,text="READY?",font=("Arial",30,"bold"),fg=NAVY,bg=PALE);target.pack(pady=10)
-    score=tk.Label(parent,text="⭐ Stars: 0",font=("Arial",16,"bold"),fg=ORANGE,bg=PALE);score.pack()
-    inp=tk.Entry(parent,font=("Arial",18),justify="center",width=22);inp.pack(pady=12)
-    msg=tk.Label(parent,text="Press Start and type each word correctly.",bg=PALE,fg=INK);msg.pack()
-    st={"score":0,"word":"","run":False}
-    def nextw():
-      st["word"]=random.choice(WORDS);target.config(text=st["word"]);inp.delete(0,"end");inp.focus_set()
-    def start():st["score"]=0;st["run"]=True;score.config(text="⭐ Stars: 0");nextw();msg.config(text="Go! Type the word.")
-    def check(event=None):
-      if not st["run"]:return
-      if inp.get().strip().upper()==st["word"]:
-        st["score"]+=1;score.config(text="⭐ Stars: %d"%st["score"]);msg.config(text="🎉 Excellent! +1 star");self.root.after(450,nextw)
-      else:msg.config(text="Almost! Check the spelling and try again.")
-    inp.bind("<Return>",check)
-    tk.Button(parent,text="Start Game",command=start,bg=GREEN,fg="white",relief="flat",padx=18,pady=9).pack(pady=8)
- def falling_game(self,parent):
-    tk.Label(parent,text="FALLING WORDS ☄",font=("Arial",20,"bold"),fg=BLUE,bg=PALE).pack()
-    tk.Label(parent,text="Type the word shown before the next one appears.",bg=PALE,fg=INK).pack(pady=6)
-    target=tk.Label(parent,text="READY?",font=("Arial",28,"bold"),fg=NAVY,bg=PALE);target.pack(pady=12)
-    inp=tk.Entry(parent,font=("Arial",18),justify="center",width=22);inp.pack(pady=8)
-    score=tk.Label(parent,text="⭐ Score: 0",font=("Arial",14,"bold"),fg=ORANGE,bg=PALE);score.pack()
-    msg=tk.Label(parent,text="Start the game to begin.",bg=PALE);msg.pack(pady=6)
-    st={"score":0,"word":"","run":False,"left":30}
-    def nextw():
-      st["word"]=random.choice(WORDS);target.config(text=st["word"]);inp.delete(0,"end")
+    tk.Label(parent,text="WORD ROCKET",font=("Arial",21,"bold"),fg=NAVY,bg="#F0F7FF").pack(anchor="w")
+    tk.Label(parent,text="Fuel the rocket by typing each target word before time runs out.",fg="#58718A",bg="#F0F7FF").pack(anchor="w",pady=(2,10))
+    canvas=tk.Canvas(parent,height=190,bg="#102D50",highlightthickness=0);canvas.pack(fill="x",pady=5)
+    canvas.create_oval(770,-90,990,130,fill="#174D7B",outline="")
+    self.animate_ambient(canvas, 26, ("#F28C00", "#8CC8F2", "#FFFFFF"))
+    canvas.create_text(75,28,anchor="w",text="MISSION CONTROL",fill="#F9B44C",font=("Arial",9,"bold"))
+    rocket=canvas.create_text(120,120,text="🚀",font=("Arial",42))
+    word=canvas.create_text(470,84,text="READY?",fill="white",font=("Arial",30,"bold"))
+    sub=canvas.create_text(470,127,text="PRESS LAUNCH TO BEGIN",fill="#BBD8F0",font=("Arial",10,"bold"))
+    hud=tk.Frame(parent,bg="#F0F7FF");hud.pack(fill="x",pady=8)
+    score=tk.Label(hud,text="⭐ 0",font=("Arial",14,"bold"),fg=ORANGE,bg="#F0F7FF");score.pack(side="left",padx=8)
+    time_label=tk.Label(hud,text="⏱ 45s",font=("Arial",14,"bold"),fg=BLUE,bg="#F0F7FF");time_label.pack(side="left",padx=18)
+    streak=tk.Label(hud,text="🔥 Streak 0",font=("Arial",14,"bold"),fg=GREEN,bg="#F0F7FF");streak.pack(side="left",padx=18)
+    inp=tk.Entry(parent,font=("Arial",18,"bold"),justify="center",width=24,relief="solid",bd=1);inp.pack(pady=7)
+    msg=tk.Label(parent,text="Words get longer as your streak grows. Correct spelling = points + rocket boost!",bg="#F0F7FF",fg=INK,font=("Arial",10));msg.pack()
+    state={"run":False,"score":0,"streak":0,"left":45,"word":"","y":120,"dir":1}
+    def next_word():
+      pool=WORDS if state["streak"]<4 else WORDS+["KEYBOARD","EDUCATION","BUTTERFLY","NOTEBOOK","CHALLENGE"]
+      state["word"]=random.choice(pool);canvas.itemconfig(word,text=state["word"]);inp.delete(0,"end");inp.focus_set()
+    def animate():
+      if not state["run"] or not canvas.winfo_exists():return
+      state["y"]+=state["dir"]*2
+      if state["y"]<105 or state["y"]>135:state["dir"]*=-1
+      canvas.coords(rocket,120,state["y"])
+      self.root.after(33,animate)
     def tick():
-      if not st["run"]:return
-      st["left"]-=1;msg.config(text="Time left: %ds"%st["left"])
-      if st["left"]<=0:st["run"]=False;messagebox.showinfo("Game over","Your score: %d"%st["score"]);return
+      if not state["run"]:return
+      state["left"]-=1;time_label.config(text="⏱ %ds"%state["left"])
+      if state["left"]<=0:
+        state["run"]=False;canvas.itemconfig(sub,text="MISSION COMPLETE  •  SCORE %d"%state["score"]);msg.config(text="Great mission! Try again to beat your score.")
+        self.save_result(self.code,self.name,"Word Rocket","English",45,state["score"],0,state["score"],0,state["score"]);return
       self.root.after(1000,tick)
     def start():
-      st.update(score=0,run=True,left=30);score.config(text="⭐ Score: 0");nextw();inp.focus_set();tick()
+      state.update(run=True,score=0,streak=0,left=45,y=120,dir=1);score.config(text="⭐ 0");streak.config(text="🔥 Streak 0");time_label.config(text="⏱ 45s");canvas.itemconfig(sub,text="TYPE THE WORD TO POWER UP!");next_word();animate();tick()
+    def check(event=None):
+      if state["run"] and inp.get().strip().upper()==state["word"]:
+        state["score"]+=10+min(20,state["streak"]*2);state["streak"]+=1
+        score.config(text="⭐ %d"%state["score"]);streak.config(text="🔥 Streak %d"%state["streak"])
+        canvas.itemconfig(sub,text="BOOST! +%d POINTS"%(10+min(20,(state["streak"]-1)*2)));next_word()
+      elif state["run"] and len(inp.get())>=len(state["word"]):state["streak"]=0;streak.config(text="🔥 Streak 0");msg.config(text="Not quite — check the word and try again.")
+    inp.bind("<Return>",check)
+    tk.Button(parent,text="🚀  LAUNCH MISSION",command=start,bg=ORANGE,fg="white",activebackground="#D97900",relief="flat",font=("Arial",10,"bold"),padx=18,pady=9,cursor="hand2").pack(pady=9)
+ def falling_game(self,parent):
+    tk.Label(parent,text="FALLING WORDS",font=("Arial",21,"bold"),fg=NAVY,bg="#FFF5E8").pack(anchor="w")
+    tk.Label(parent,text="Catch the falling word: type it before it reaches the bottom!",fg="#80684D",bg="#FFF5E8").pack(anchor="w",pady=(2,8))
+    canvas=tk.Canvas(parent,height=245,bg="#142E4B",highlightthickness=0);canvas.pack(fill="both",expand=True,pady=5)
+    canvas.create_text(18,15,anchor="nw",text="WORD CATCHER",fill="#FFD18B",font=("Arial",9,"bold"))
+    self.animate_ambient(canvas, 30, ("#F6B65A", "#FFFFFF", "#8CC8F2"))
+    target=canvas.create_text(380,42,text="READY?",fill="white",font=("Arial",22,"bold"))
+    inp=tk.Entry(parent,font=("Arial",17,"bold"),justify="center",width=24);inp.pack(pady=7)
+    hud=tk.Frame(parent,bg="#FFF5E8");hud.pack(fill="x")
+    score=tk.Label(hud,text="⭐ 0",bg="#FFF5E8",fg=ORANGE,font=("Arial",13,"bold"));score.pack(side="left",padx=5)
+    lives=tk.Label(hud,text="❤️ ❤️ ❤️",bg="#FFF5E8",fg=RED,font=("Arial",13,"bold"));lives.pack(side="left",padx=18)
+    clock=tk.Label(hud,text="⏱ 45s",bg="#FFF5E8",fg=BLUE,font=("Arial",13,"bold"));clock.pack(side="left",padx=18)
+    msg=tk.Label(parent,text="Press START. Each missed word costs one heart.",bg="#FFF5E8",fg=INK);msg.pack(pady=4)
+    st={"run":False,"score":0,"lives":3,"left":45,"word":"","y":42,"speed":2.2,"job":None}
+    def new_word():
+      st["word"]=random.choice(WORDS+(["KEYBOARD","RAINBOW","COMPUTER","PRACTICE"] if st["score"]>20 else []));st["y"]=35
+      canvas.coords(target,random.randint(130,canvas.winfo_width()-130 if canvas.winfo_width()>300 else 450),st["y"]);canvas.itemconfig(target,text=st["word"])
+      inp.delete(0,"end")
+    def lose_life():
+      st["lives"]-=1;lives.config(text="❤️ "*st["lives"]+"♡ "*(3-st["lives"]))
+      if st["lives"]<=0:finish()
+      else:new_word()
+    def frame():
+      if not st["run"]:return
+      st["y"]+=st["speed"];canvas.coords(target,canvas.coords(target)[0],st["y"])
+      if st["y"]>225:lose_life()
+      if st["run"]:st["job"]=self.root.after(33,frame)
+    def tick():
+      if not st["run"]:return
+      st["left"]-=1;clock.config(text="⏱ %ds"%st["left"])
+      if st["left"]<=0:finish()
+      else:self.root.after(1000,tick)
+    def finish():
+      if not st["run"]:return
+      st["run"]=False
+      if st["job"]:self.root.after_cancel(st["job"]);st["job"]=None
+      msg.config(text="GAME OVER  •  Final score: %d"%st["score"]);canvas.itemconfig(target,text="🏆 %d"%st["score"])
+      self.save_result(self.code,self.name,"Falling Words","English",45,st["score"],0,st["score"],3-st["lives"],st["score"])
+    def start():
+      st.update(run=True,score=0,lives=3,left=45,speed=2.2);score.config(text="⭐ 0");lives.config(text="❤️ ❤️ ❤️");clock.config(text="⏱ 45s");new_word();inp.focus_set();frame();tick()
     def check(event=None):
       if st["run"] and inp.get().strip().upper()==st["word"]:
-        st["score"]+=1;score.config(text="⭐ Score: %d"%st["score"]);nextw()
+        st["score"]+=10;st["speed"]=min(5.8,2.2+st["score"]//50*.35);score.config(text="⭐ %d"%st["score"]);msg.config(text="Nice catch! The next word is faster.");new_word()
     inp.bind("<Return>",check)
-    tk.Button(parent,text="Start 30-second game",command=start,bg=GREEN,fg="white",relief="flat",padx=16,pady=8).pack(pady=8)
+    tk.Button(parent,text="▶  START WORD CATCHER",command=start,bg=ORANGE,fg="white",relief="flat",font=("Arial",10,"bold"),padx=16,pady=8).pack(pady=7)
  def alphabet_game(self,parent):
-    tk.Label(parent,text="ALPHABET SPRINT 🔤",font=("Arial",20,"bold"),fg=GREEN,bg=PALE).pack()
-    tk.Label(parent,text="Type the alphabet from A to Z in order.",bg=PALE).pack(pady=8)
-    prompt=tk.Label(parent,text="A",font=("Arial",36,"bold"),fg=NAVY,bg=PALE);prompt.pack(pady=10)
-    inp=tk.Entry(parent,font=("Arial",18),justify="center",width=10);inp.pack()
-    msg=tk.Label(parent,text="Press Start, then type the displayed letter.",bg=PALE);msg.pack(pady=8)
-    st={"i":0,"run":False,"start":0}
-    def start():st.update(i=0,run=True,start=time.time());prompt.config(text="A");inp.delete(0,"end");inp.focus_set();msg.config(text="Let's go!")
+    tk.Label(parent,text="ALPHABET SPRINT",font=("Arial",21,"bold"),fg=NAVY,bg="#F0FAF4").pack(anchor="w")
+    tk.Label(parent,text="Complete the alphabet mission. Mistakes cost seconds — stay focused!",fg="#557563",bg="#F0FAF4").pack(anchor="w",pady=(2,8))
+    board=tk.Canvas(parent,height=125,bg="#174A3A",highlightthickness=0);board.pack(fill="x",pady=5)
+    board.create_text(20,18,anchor="nw",text="KEYBOARD QUEST",fill="#BFE8CE",font=("Arial",9,"bold"))
+    self.animate_ambient(board, 20, ("#BFE8CE", "#FFFFFF", "#F28C00"))
+    prompt=board.create_text(400,72,text="A",fill="white",font=("Arial",43,"bold"))
+    inp=tk.Entry(parent,font=("Arial",18,"bold"),justify="center",width=8);inp.pack(pady=10)
+    progress=ttk.Progressbar(parent,maximum=26,length=440,mode="determinate");progress.pack(pady=5)
+    msg=tk.Label(parent,text="Press START, then type A to Z in order.",bg="#F0FAF4",fg=INK);msg.pack(pady=5)
+    st={"i":0,"run":False,"start":0,"mistakes":0}
+    def start():st.update(i=0,run=True,start=time.time(),mistakes=0);prompt and board.itemconfig(prompt,text="A");progress["value"]=0;inp.delete(0,"end");inp.focus_set();msg.config(text="Go! Type the highlighted letter.")
     def check(event=None):
       if not st["run"]:return
-      expected=chr(65+st["i"])
-      if inp.get().strip().upper()==expected:
-        st["i"]+=1;inp.delete(0,"end")
+      val=inp.get().strip().upper();expected=chr(65+st["i"])
+      if not val:return
+      inp.delete(0,"end")
+      if val==expected:
+        st["i"]+=1;progress["value"]=st["i"]
         if st["i"]>=26:
-          st["run"]=False;msg.config(text="🏆 Completed in %.1f seconds!"%(time.time()-st["start"]));prompt.config(text="WIN!")
-        else:prompt.config(text=chr(65+st["i"]))
+          st["run"]=False;elapsed=time.time()-st["start"];board.itemconfig(prompt,text="🏆");msg.config(text="MISSION COMPLETE in %.1fs  •  Mistakes: %d"%(elapsed,st["mistakes"]));self.save_result(self.code,self.name,"Alphabet Sprint","English",int(elapsed),26/max(.01,elapsed/60),100*26/max(26,26+st["mistakes"]),26,st["mistakes"],26+st["mistakes"])
+        else:board.itemconfig(prompt,text=chr(65+st["i"]))
+      else:st["mistakes"]+=1;msg.config(text="Try again — look for %s"%expected)
     inp.bind("<KeyRelease>",check)
-    tk.Button(parent,text="Start Sprint",command=start,bg=GREEN,fg="white",relief="flat",padx=16,pady=8).pack(pady=8)
+    tk.Button(parent,text="▶  START ALPHABET SPRINT",command=start,bg=GREEN,fg="white",relief="flat",font=("Arial",10,"bold"),padx=16,pady=8).pack(pady=7)
  def results_page(self):
     self.clear();self.heading("My Results","Results saved locally on this computer.")
     tree=ttk.Treeview(self.body,columns=("date","name","mode","lang","wpm","acc","errors"),show="headings",height=17)
