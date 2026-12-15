@@ -1,0 +1,41 @@
+name: Build Windows Installer
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          architecture: "x64"
+      - name: Install build tools
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-build.txt
+          choco install innosetup --yes --no-progress
+      - name: Build bundled application
+        run: |
+          python -m PyInstaller --noconfirm --clean --windowed --onedir --name VedananyaTypingMaster --icon assets\vedananya_app_icon.ico --add-data "assets;assets" main.py
+      - name: Build installer
+        shell: cmd
+        run: |
+          "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer.iss
+      - name: Zip portable app
+        shell: pwsh
+        run: Compress-Archive -Path dist/VedananyaTypingMaster -DestinationPath Output/VedananyaTypingMaster_Portable.zip
+      - name: Upload installers
+        uses: actions/upload-artifact@v4
+        with:
+          name: Vedananya-Typing-Master-Windows
+          path: |
+            Output/VedananyaTypingMaster_Setup.exe
+            Output/VedananyaTypingMaster_Portable.zip
